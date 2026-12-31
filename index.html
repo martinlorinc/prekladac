@@ -1,0 +1,648 @@
+
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Bluetooth Prekladač & Záznamník</title>
+    <meta name="theme-color" content="#07090f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="BT Prekladač">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%2307090f'/%3E%3Ccircle cx='96' cy='96' r='72' fill='%230f1628' stroke='%2306b6d4' stroke-width='6'/%3E%3Cpath d='M96 46c-12 0-22 10-22 22v28c0 12 10 22 22 22s22-10 22-22V68c0-12-10-22-22-22z' fill='%2310b981'/%3E%3Cpath d='M62 96c0 18.8 15.2 34 34 34s34-15.2 34-34' fill='none' stroke='%2306b6d4' stroke-width='8' stroke-linecap='round'/%3E%3Cline x1='96' y1='130' x2='96' y2='152' stroke='%2306b6d4' stroke-width='8' stroke-linecap='round'/%3E%3Cline x1='76' y1='152' x2='116' y2='152' stroke='%2306b6d4' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E">
+    <script>
+        (function() {
+            const iconSvg = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%2307090f'/%3E%3Ccircle cx='96' cy='96' r='72' fill='%230f1628' stroke='%2306b6d4' stroke-width='6'/%3E%3Cpath d='M96 46c-12 0-22 10-22 22v28c0 12 10 22 22 22s22-10 22-22V68c0-12-10-22-22-22z' fill='%2310b981'/%3E%3Cpath d='M62 96c0 18.8 15.2 34 34 34s34-15.2 34-34' fill='none' stroke='%2306b6d4' stroke-width='8' stroke-linecap='round'/%3E%3Cline x1='96' y1='130' x2='96' y2='152' stroke='%2306b6d4' stroke-width='8' stroke-linecap='round'/%3E%3Cline x1='76' y1='152' x2='116' y2='152' stroke='%2306b6d4' stroke-width='8' stroke-linecap='round'/%3E%3C/svg%3E";
+            const manifest = {
+                name: "BT & AI Prekladač",
+                short_name: "BT Prekladač",
+                description: "Bluetooth & AI hlasový záznamník a prekladač bez registrácie",
+                start_url: "./",
+                display: "standalone",
+                background_color: "#07090f",
+                theme_color: "#07090f",
+                orientation: "portrait",
+                icons: [
+                    { src: iconSvg, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+                    { src: iconSvg, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+                ]
+            };
+            const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = URL.createObjectURL(blob);
+            document.head.appendChild(link);
+        })();
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(160deg, #07090f 0%, #0f1628 100%);
+            color: #f1f5f9;
+            min-height: 100vh;
+        }
+        .pulse-ring {
+            animation: pulse-ring 1.6s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+        }
+        @keyframes pulse-ring {
+            0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); }
+            70% { box-shadow: 0 0 0 16px rgba(16, 185, 129, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+        }
+    </style>
+</head>
+<body class="p-3 sm:p-5">
+    <div class="max-w-lg mx-auto space-y-4">
+
+        <!-- Hlavička -->
+        <header class="bg-slate-900/90 border border-slate-700/70 rounded-2xl p-4 shadow-xl">
+            <div class="flex items-center justify-between gap-3">
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-cyan-400 tracking-tight">
+                        🎙️ BT & AI Prekladač
+                    </h1>
+                    <p class="text-xs text-slate-400 mt-0.5">
+                        Bez registrácie • Živé prepojenie 2 telefónov • QR kód
+                    </p>
+                </div>
+                <span id="btStatusBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap">
+                    🔵 BT nepripojené
+                </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 mt-3">
+                <button onclick="connectBluetooth()" class="bg-cyan-500 hover:bg-cyan-400 active:scale-[0.98] text-slate-950 font-bold text-xs py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+                    <span>📡</span> Spojiť cez Bluetooth
+                </button>
+                <button onclick="toggleMirrorView()" id="mirrorBtn" class="bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-bold text-xs py-2.5 px-3 rounded-xl transition flex items-center justify-center gap-1.5">
+                    <span>🔄</span> Zrkadlový obraz
+                </button>
+            </div>
+        </header>
+
+        <!-- Živé prepojenie 2 telefónov + QR kód -->
+        <section class="bg-slate-900/90 border border-emerald-500/40 rounded-2xl p-3.5 space-y-2.5 shadow-lg">
+            <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+                    🔗 Živé prepojenie 2 telefónov
+                </span>
+                <span id="roomStatus" class="text-[11px] text-slate-400">Odpojené</span>
+            </div>
+            <div class="flex gap-2">
+                <input id="roomCode" type="text" placeholder="Kód miestnosti (napr. hotel-123)"
+                    class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-400">
+                <button onclick="toggleRoomConnection()" id="roomBtn" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs px-3.5 py-2 rounded-xl whitespace-nowrap">
+                    Pripojiť
+                </button>
+                <button onclick="toggleQrModal()" class="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-cyan-300 font-bold text-xs px-3 py-2 rounded-xl whitespace-nowrap">
+                    📱 QR
+                </button>
+            </div>
+            <div id="remoteFeed" class="bg-slate-950 border border-slate-800 rounded-xl p-3 min-h-[72px] text-sm text-slate-200 break-words">
+                <span class="text-xs text-slate-500 italic">Tu sa naživo zobrazí, čo hovorí alebo prekladá druhý telefón...</span>
+            </div>
+        </section>
+
+        <!-- QR kód panel -->
+        <section id="qrPanel" class="hidden bg-slate-900/95 border-2 border-cyan-400/70 rounded-2xl p-4 text-center space-y-2.5 shadow-xl">
+            <div class="text-xs font-bold text-cyan-300 uppercase tracking-wider">
+                QR kód pre druhý telefón
+            </div>
+            <div class="flex justify-center">
+                <img id="qrImage" alt="QR kód miestnosti"
+                    onerror="this.src='https://placehold.co/240x240/0f172a/38bdf8?text=QR+Nedostupne'"
+                    class="w-44 h-44 rounded-xl bg-white p-2">
+            </div>
+            <div id="qrLinkText" class="text-[11px] text-slate-300 break-all bg-slate-950 border border-slate-800 rounded-xl p-2"></div>
+            <div class="flex justify-center gap-2">
+                <button onclick="copyShareLink()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold py-2 px-4 rounded-xl">
+                    📋 Kopírovať odkaz
+                </button>
+                <button onclick="toggleQrModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold py-2 px-4 rounded-xl">
+                    Zavrieť
+                </button>
+            </div>
+        </section>
+
+        <!-- Zrkadlový mód -->
+        <section id="mirrorPanel" class="hidden bg-amber-500/10 border-2 border-amber-400/70 rounded-2xl p-4 text-center shadow-lg">
+            <div class="text-[11px] uppercase tracking-wider text-amber-300 font-semibold mb-1">
+                Obraz pre druhú osobu
+            </div>
+            <div id="mirrorText" class="text-xl sm:text-2xl font-bold text-white py-3 break-words rotate-180 select-all">
+                Tu sa zobrazí posledný záznam...
+            </div>
+            <button onclick="speakLastMessage()" class="mt-2 bg-amber-400 text-slate-950 font-bold text-xs py-2 px-4 rounded-xl">
+                🔊 Prehrať nahlas
+            </button>
+        </section>
+
+        <!-- Nastavenie jazykov -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Ja hovorím / píšem</label>
+                    <select id="srcLang" class="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs rounded-xl p-2.5">
+                        <option value="sk-SK">🇸🇰 Slovenčina</option>
+                        <option value="cs-CZ">🇨🇿 Čeština</option>
+                        <option value="en-US">🇬🇧 Angličtina</option>
+                        <option value="de-DE">🇩🇪 Nemčina</option>
+                        <option value="pl-PL">🇵🇱 Poľština</option>
+                        <option value="es-ES">🇪🇸 Španielčina</option>
+                        <option value="it-IT">🇮🇹 Taliančina</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">Cieľový jazyk pre AI</label>
+                    <select id="targetLang" class="w-full bg-slate-950 border border-slate-700 text-slate-100 text-xs rounded-xl p-2.5">
+                        <option value="angličtiny">🇬🇧 Angličtina</option>
+                        <option value="nemčiny">🇩🇪 Nemčina</option>
+                        <option value="slovenčiny">🇸🇰 Slovenčina</option>
+                        <option value="češtiny">🇨🇿 Čeština</option>
+                        <option value="poľštiny">🇵🇱 Poľština</option>
+                        <option value="taliančiny">🇮🇹 Taliančina</option>
+                        <option value="španielčiny">🇪🇸 Španielčina</option>
+                    </select>
+                </div>
+            </div>
+            <button onclick="swapLanguages()" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold py-2 rounded-xl border border-slate-700 transition">
+                ⇄ Prehodiť jazyky (Ja ↔ Druhá strana)
+            </button>
+        </section>
+
+        <!-- Záznamník -->
+        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-lg">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-emerald-400 uppercase tracking-wider">
+                    Záznamník (Hlas / Text)
+                </span>
+                <span id="recStatus" class="text-[11px] text-slate-400">Pripravený</span>
+            </div>
+
+            <textarea id="inputText" rows="3" placeholder="Klikni na mikrofón alebo sem napíš správu..."
+                class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400 resize-none"></textarea>
+
+            <div class="grid grid-cols-3 gap-2">
+                <button id="micBtn" onclick="toggleRecording()" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs py-3 rounded-xl transition flex items-center justify-center gap-1">
+                    🎤 Nahrať hlas
+                </button>
+                <button onclick="addRecord()" class="bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs py-3 rounded-xl transition">
+                    ➕ Uložiť záznam
+                </button>
+                <button onclick="translateNow()" id="translateBtn" class="bg-violet-500 hover:bg-violet-400 text-white font-bold text-xs py-3 rounded-xl transition">
+                    🌐 Preložiť
+                </button>
+            </div>
+
+            <div id="translationBox" class="hidden bg-violet-950/50 border border-violet-500/50 rounded-xl p-3 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-semibold text-violet-300 uppercase">Automatický preklad</span>
+                    <button onclick="speakTranslation()" class="text-[11px] bg-violet-500/30 hover:bg-violet-500/50 text-violet-100 px-2 py-1 rounded-lg">
+                        🔊 Prehrať preklad
+                    </button>
+                </div>
+                <div id="translatedText" class="text-sm font-semibold text-white break-words"></div>
+            </div>
+        </section>
+
+        <!-- História -->
+        <section class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-300 uppercase tracking-wider">História záznamov</span>
+                <button onclick="clearHistory()" class="text-[11px] text-rose-400 hover:text-rose-300">Vymazať</button>
+            </div>
+            <div id="historyList" class="space-y-2">
+                <div class="text-xs text-slate-500 text-center py-3 italic">Zatiaľ žiadne záznamy.</div>
+            </div>
+        </section>
+
+    </div>
+
+    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-900 border border-cyan-400 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-2xl hidden z-50"></div>
+
+    <script>
+        let records = [];
+        let recognition = null;
+        let isRecording = false;
+        let manualStop = false;
+        let btDevice = null;
+        let roomSource = null;
+        let activeRoom = '';
+        const clientId = 'tel-' + Math.random().toString(36).slice(2, 8);
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.innerText = msg;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 2800);
+        }
+
+        function sanitizeRoom(code) {
+            return (code || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+        }
+
+        function getRoomShareUrl() {
+            const input = document.getElementById('roomCode');
+            let code = sanitizeRoom(input.value);
+            if (!code) {
+                code = 'hotel-' + Math.random().toString(36).slice(2, 6);
+                input.value = code;
+            }
+            const base = window.location.origin + window.location.pathname;
+            return `${base}?room=${encodeURIComponent(code)}`;
+        }
+
+        function toggleQrModal() {
+            const panel = document.getElementById('qrPanel');
+            if (!panel.classList.contains('hidden')) {
+                panel.classList.add('hidden');
+                return;
+            }
+            const shareUrl = getRoomShareUrl();
+            document.getElementById('qrLinkText').innerText = shareUrl;
+            document.getElementById('qrImage').src =
+                `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(shareUrl)}`;
+            panel.classList.remove('hidden');
+        }
+
+        function copyShareLink() {
+            try {
+                const text = document.getElementById('qrLinkText').innerText;
+                const area = document.createElement('textarea');
+                area.value = text;
+                document.body.appendChild(area);
+                area.select();
+                document.execCommand('copy');
+                document.body.removeChild(area);
+                showToast('Odkaz skopírovaný.');
+            } catch (e) {
+                showToast('Nepodarilo sa skopírovať odkaz.');
+            }
+        }
+
+        (function initFromUrl() {
+            try {
+                const params = new URLSearchParams(window.location.search);
+                const roomParam = sanitizeRoom(params.get('room') || '');
+                if (roomParam) {
+                    document.getElementById('roomCode').value = roomParam;
+                    setTimeout(() => toggleRoomConnection(), 250);
+                }
+            } catch (e) {}
+        })();
+
+        function toggleRoomConnection() {
+            const input = document.getElementById('roomCode');
+            const btn = document.getElementById('roomBtn');
+            const status = document.getElementById('roomStatus');
+
+            if (roomSource) {
+                roomSource.close();
+                roomSource = null;
+                activeRoom = '';
+                btn.innerText = 'Pripojiť';
+                status.innerText = 'Odpojené';
+                showToast('Miestnosť odpojená.');
+                return;
+            }
+
+            const code = sanitizeRoom(input.value);
+            if (!code || code.length < 3) {
+                showToast('Zadaj kód miestnosti (aspoň 3 znaky).');
+                return;
+            }
+
+            activeRoom = 'bt-prekladac-' + code;
+            const url = `https://ntfy.sh/${encodeURIComponent(activeRoom)}/sse`;
+            roomSource = new EventSource(url);
+            btn.innerText = 'Odpojiť';
+            status.innerText = '🟢 ' + code;
+
+            roomSource.onmessage = (event) => {
+                try {
+                    const outer = JSON.parse(event.data);
+                    if (outer.event !== 'message' || !outer.message) return;
+                    const payload = JSON.parse(outer.message);
+                    if (payload.sender === clientId) return;
+
+                    const feed = document.getElementById('remoteFeed');
+                    feed.innerHTML = `
+                        <div class="text-[10px] text-emerald-400 mb-1">Druhý telefón • ${escapeHtml(payload.time || '')}</div>
+                        <div class="text-base font-semibold text-white">${escapeHtml(payload.text || '')}</div>
+                    `;
+                    document.getElementById('mirrorText').innerText = payload.text || '';
+                    if (payload.lang) speakRemoteText(payload.text, payload.lang);
+                } catch (e) {}
+            };
+
+            roomSource.onerror = () => {
+                status.innerText = '⚠️ Pripájam...';
+            };
+
+            showToast('Pripojené k miestnosti: ' + code);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        function speakRemoteText(text, lang) {
+            if (!text || !('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = lang;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        async function sendToRoom(text, lang) {
+            if (!activeRoom || !text) return;
+            try {
+                const payload = JSON.stringify({
+                    sender: clientId,
+                    text,
+                    lang,
+                    time: new Date().toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' })
+                });
+                await fetch(`https://ntfy.sh/${encodeURIComponent(activeRoom)}`, {
+                    method: 'POST',
+                    body: payload
+                });
+            } catch (e) {}
+        }
+
+        async function connectBluetooth() {
+            const badge = document.getElementById('btStatusBadge');
+            if (!navigator.bluetooth) {
+                showToast('Web Bluetooth nie je podporovaný. Použi Živé prepojenie.');
+                return;
+            }
+            try {
+                btDevice = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+                badge.innerText = '🟢 ' + (btDevice.name || 'BT pripojené');
+                badge.className = 'text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/50 whitespace-nowrap';
+                showToast('Pripojené k: ' + (btDevice.name || 'BT zariadenie'));
+            } catch (err) {
+                showToast('Pripojenie zrušené.');
+            }
+        }
+
+        function toggleMirrorView() {
+            document.getElementById('mirrorPanel').classList.toggle('hidden');
+            updateMirror();
+        }
+
+        function updateMirror() {
+            const current = document.getElementById('inputText').value.trim();
+            const last = records.length ? records[records.length - 1].text : '';
+            document.getElementById('mirrorText').innerText = current || last || 'Tu sa zobrazí posledný záznam...';
+        }
+
+        function swapLanguages() {
+            const srcSelect = document.getElementById('srcLang');
+            const targetSelect = document.getElementById('targetLang');
+            const srcShort = srcSelect.value.split('-')[0];
+            const targetLabel = targetSelect.value;
+
+            const labelToSpeech = {
+                'slovenčiny': 'sk-SK', 'češtiny': 'cs-CZ', 'angličtiny': 'en-US',
+                'nemčiny': 'de-DE', 'poľštiny': 'pl-PL', 'taliančiny': 'it-IT', 'španielčiny': 'es-ES'
+            };
+            const shortToLabel = {
+                'sk': 'slovenčiny', 'cs': 'češtiny', 'en': 'angličtiny',
+                'de': 'nemčiny', 'pl': 'poľštiny', 'it': 'taliančiny', 'es': 'španielčiny'
+            };
+            if (labelToSpeech[targetLabel]) srcSelect.value = labelToSpeech[targetLabel];
+            if (shortToLabel[srcShort]) targetSelect.value = shortToLabel[srcShort];
+            showToast('Jazyky prehodené.');
+        }
+
+        function toggleRecording() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) {
+                showToast('Hlasové nahrávanie v tomto prehliadači nie je podporované.');
+                return;
+            }
+
+            const micBtn = document.getElementById('micBtn');
+            const status = document.getElementById('recStatus');
+
+            if (isRecording && recognition) {
+                manualStop = true;
+                try { recognition.stop(); } catch (e) {}
+                return;
+            }
+
+            manualStop = false;
+            let finalTranscript = document.getElementById('inputText').value.trim();
+            if (finalTranscript) finalTranscript += ' ';
+
+            try {
+                recognition = new SpeechRecognition();
+            } catch (err) {
+                showToast('Mikrofón sa nepodarilo inicializovať.');
+                return;
+            }
+
+            recognition.lang = document.getElementById('srcLang').value;
+            recognition.interimResults = true;
+            recognition.continuous = false;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                isRecording = true;
+                micBtn.innerText = '⏹ Stop';
+                micBtn.classList.add('pulse-ring', 'bg-rose-500', 'text-white');
+                micBtn.classList.remove('bg-emerald-500', 'text-slate-950');
+                status.innerText = 'Nahrávam...';
+            };
+
+            recognition.onresult = (event) => {
+                let interim = '';
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const chunk = event.results[i][0].transcript || '';
+                    if (event.results[i].isFinal) finalTranscript += chunk + ' ';
+                    else interim += chunk;
+                }
+                document.getElementById('inputText').value = (finalTranscript + interim).trim();
+                updateMirror();
+            };
+
+            recognition.onerror = (event) => {
+                const code = event?.error || 'unknown';
+                if (code === 'not-allowed' || code === 'service-not-allowed') {
+                    manualStop = true;
+                    showToast('Chýba povolenie mikrofónu v Chrome.');
+                } else if (code === 'audio-capture') {
+                    manualStop = true;
+                    showToast('Mikrofón nie je dostupný.');
+                } else if (code === 'network') {
+                    manualStop = true;
+                    showToast('Chyba siete pri rozpoznávaní reči.');
+                } else if (code === 'no-speech') {
+                    status.innerText = 'Nezachytil som hlas...';
+                } else {
+                    showToast('Rozpoznávanie reči: ' + code);
+                }
+            };
+
+            recognition.onend = () => {
+                const hasText = document.getElementById('inputText').value.trim().length > 0;
+                if (!manualStop && !hasText) {
+                    manualStop = true;
+                    showToast('Mikrofón sa vypol. Skús hovoriť hneď po kliknutí.');
+                }
+                isRecording = false;
+                micBtn.innerText = '🎤 Nahrať hlas';
+                micBtn.classList.remove('pulse-ring', 'bg-rose-500', 'text-white');
+                micBtn.classList.add('bg-emerald-500', 'text-slate-950');
+                status.innerText = 'Pripravený';
+            };
+
+            try {
+                recognition.start();
+            } catch (err) {
+                isRecording = false;
+                showToast('Nepodarilo sa spustiť nahrávanie.');
+            }
+        }
+
+        function addRecord() {
+            const input = document.getElementById('inputText');
+            const text = input.value.trim();
+            if (!text) {
+                showToast('Najprv niečo nahraj alebo napíš.');
+                return;
+            }
+            const langCode = document.getElementById('srcLang').value;
+            const langLabel = document.getElementById('srcLang').selectedOptions[0].text;
+            const time = new Date().toLocaleTimeString('sk-SK', { hour: '2-digit', minute: '2-digit' });
+            records.push({ text, langLabel, time });
+            input.value = '';
+            renderHistory();
+            updateMirror();
+            sendToRoom(text, langCode);
+            showToast('Záznam uložený.');
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('historyList');
+            if (!records.length) {
+                list.innerHTML = '<div class="text-xs text-slate-500 text-center py-3 italic">Zatiaľ žiadne záznamy.</div>';
+                return;
+            }
+            list.innerHTML = records.slice().reverse().map((r) => `
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3">
+                    <div class="flex items-center justify-between text-[10px] text-slate-400 mb-1">
+                        <span>${escapeHtml(r.langLabel)}</span>
+                        <span>${escapeHtml(r.time)}</span>
+                    </div>
+                    <div class="text-sm text-slate-100 break-words">${escapeHtml(r.text)}</div>
+                    <div class="flex gap-2 mt-2">
+                        <button onclick="speakText(${JSON.stringify(r.text)})" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-cyan-300 px-2.5 py-1 rounded-lg">
+                            🔊 Prehrať
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function speakText(text) {
+            if (!('speechSynthesis' in window)) return;
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = document.getElementById('srcLang').value;
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        function speakLastMessage() {
+            const text = document.getElementById('mirrorText').innerText;
+            if (text) speakText(text);
+        }
+
+        function getLangCode(label) {
+            const map = {
+                'angličtiny': 'en', 'nemčiny': 'de', 'slovenčiny': 'sk',
+                'češtiny': 'cs', 'poľštiny': 'pl', 'taliančiny': 'it', 'španielčiny': 'es'
+            };
+            return map[label] || 'en';
+        }
+
+        function getSpeechLangCode(shortCode) {
+            const map = {
+                'en': 'en-US', 'de': 'de-DE', 'sk': 'sk-SK',
+                'cs': 'cs-CZ', 'pl': 'pl-PL', 'it': 'it-IT', 'es': 'es-ES'
+            };
+            return map[shortCode] || 'en-US';
+        }
+
+        async function translateNow() {
+            const current = document.getElementById('inputText').value.trim();
+            const last = records.length ? records[records.length - 1].text : '';
+            const text = current || last;
+            if (!text) {
+                showToast('Najprv nahraj alebo napíš text.');
+                return;
+            }
+
+            const srcFull = document.getElementById('srcLang').value;
+            const srcShort = srcFull.split('-')[0];
+            const targetLabel = document.getElementById('targetLang').value;
+            const targetShort = getLangCode(targetLabel);
+
+            const btn = document.getElementById('translateBtn');
+            const box = document.getElementById('translationBox');
+            const out = document.getElementById('translatedText');
+
+            btn.innerText = '⏳ Prekladám...';
+            btn.disabled = true;
+            box.classList.remove('hidden');
+            out.innerText = 'Prekladám text...';
+
+            try {
+                const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${srcShort}|${targetShort}`;
+                const res = await fetch(url);
+                const data = await res.json();
+                const translated = data?.responseData?.translatedText || 'Nepodarilo sa preložiť.';
+                out.innerText = translated;
+                document.getElementById('mirrorText').innerText = translated;
+                sendToRoom(translated, getSpeechLangCode(targetShort));
+                showToast('Hotovo! Preložené automaticky.');
+            } catch (err) {
+                out.innerText = 'Chyba spojenia s prekladačom.';
+                showToast('Chyba prekladu.');
+            } finally {
+                btn.innerText = '🌐 Preložiť';
+                btn.disabled = false;
+            }
+        }
+
+        function speakTranslation() {
+            const text = document.getElementById('translatedText').innerText.trim();
+            if (!text || !('speechSynthesis' in window)) return;
+            const targetShort = getLangCode(document.getElementById('targetLang').value);
+            try {
+                window.speechSynthesis.cancel();
+                const utter = new SpeechSynthesisUtterance(text);
+                utter.lang = getSpeechLangCode(targetShort);
+                window.speechSynthesis.speak(utter);
+            } catch (e) {}
+        }
+
+        function clearHistory() {
+            records = [];
+            renderHistory();
+            updateMirror();
+            showToast('História vymazaná.');
+        }
+    </script>
+</body>
+</html>
